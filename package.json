@@ -6,14 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:katalog": "vite build --mode katalog --outDir dist-katalog",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
+    "@supabase/supabase-js": "^2.120.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "firebase": "^13.5.0",
     "lucide-react": "^1.89.0",
     "papaparse": "^5.7.1",
     "react": "^19.3.1",

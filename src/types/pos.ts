@@ -50,10 +50,12 @@ export type StockMovementType =
 
 export type SyncEntityType =
   | 'product'
+  | 'productImage'
   | 'customer'
   | 'transaction'
   | 'stockMovement'
-  | 'user';
+  | 'user'
+  | 'monthlyReport';
 
 export type SyncAction = 'CREATE' | 'UPDATE' | 'DELETE';
 export type SyncStatus = 'PENDING' | 'SYNCED';
@@ -74,6 +76,7 @@ export interface Product {
   contractorPrice: number;
   wholesalePrice: number;
   unitWeightKg: number;
+  imageUrl?: string;
   synced: boolean;
   updatedAt: string;
 }

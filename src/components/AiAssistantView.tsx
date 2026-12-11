@@ -1,13 +1,15 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   Bot,
   Calculator,
+  Database,
   Key,
   Sparkles,
   UserPlus,
   Users,
 } from 'lucide-react';
+import { checkSupabaseConnection, isSupabaseConfigured } from '../lib/supabase';
 import type {
   Customer,
   Product,
@@ -54,6 +56,17 @@ export function AiAssistantView({
   const [apiKeyInput, setApiKeyInput] = useState(() => getDeepSeekApiKey());
   const [aiReport, setAiReport] = useState<AiReportResult | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [supabaseConnected, setSupabaseConnected] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    checkSupabaseConnection(isOnline).then((ok) => {
+      if (active) setSupabaseConnected(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOnline]);
 
   // Manajemen Pegawai (Admin)
   const [editingUserId, setEditingUserId] = useState<number | undefined>(undefined);
@@ -299,6 +312,19 @@ export function AiAssistantView({
           >
             Simpan Kunci DeepSeek
           </button>
+
+          {/* Status Koneksi Supabase (hanya tampil jika terhubung) */}
+          {supabaseConnected && isSupabaseConfigured && (
+            <div className="mt-2 flex items-center justify-between rounded-xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Database className="h-5 w-5 text-emerald-800" />
+                <span className="text-sm font-bold text-slate-900">Status Server Cloud:</span>
+              </div>
+              <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
+                Terhubung ke Cloud Supabase
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Manajemen Pegawai & Ubah PIN */}

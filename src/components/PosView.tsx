@@ -27,6 +27,7 @@ import {
 import { checkoutTransaction, saveCustomer } from '../services/posService';
 import { formatDateTime, formatNumber, formatRupiah } from '../utils/format';
 import { playSuccessBeep } from '../utils/sound';
+import { ProductThumbnail } from './ProductThumbnail';
 
 interface PosViewProps {
   products: Product[];
@@ -338,7 +339,7 @@ export function PosView({ products, customers, onSavedSuccess }: PosViewProps) {
   return (
     <div className="space-y-5">
       {/* Stepper Header */}
-      <div className="no-print grid grid-cols-3 gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3 shadow-xs">
+      <div className="no-print grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
         {[
           { num: 1, title: '1. Pilih Barang' },
           { num: 2, title: '2. Cara Bayar' },
@@ -349,9 +350,9 @@ export function PosView({ products, customers, onSavedSuccess }: PosViewProps) {
           return (
             <div
               key={s.num}
-              className={`flex min-h-[48px] items-center justify-center rounded-xl px-2 text-center text-sm font-extrabold sm:text-base ${
+              className={`flex h-9 items-center justify-center rounded-lg px-2 text-center text-xs font-bold sm:text-sm ${
                 active
-                  ? 'bg-amber-600 text-white shadow-sm'
+                  ? 'bg-amber-600 text-white shadow-xs'
                   : done
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-100 text-slate-700'
@@ -373,49 +374,49 @@ export function PosView({ products, customers, onSavedSuccess }: PosViewProps) {
       {step === 1 && (
         <div className="space-y-5">
           {/* Pencarian & Kategori */}
-          <div className="space-y-4 rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-xs">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-700" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik nama barang (misal: Semen, Pasir, Besi)..."
-                className="min-h-[54px] w-full rounded-xl border-2 border-slate-300 bg-white pl-12 pr-12 text-lg font-semibold text-slate-950 placeholder:text-slate-500 focus:border-amber-600 focus:outline-none"
+                placeholder="Cari barang (Semen, Pasir, Besi, Keramik)..."
+                className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-9 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-amber-600 focus:bg-white focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-200 text-slate-900"
+                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-slate-200 text-slate-800"
                   aria-label="Hapus pencarian"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
 
-            <div className="no-scrollbar flex items-center gap-3 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
               <button
                 type="button"
                 onClick={() => setSelectedCategory('ALL')}
-                className={`min-h-[48px] shrink-0 rounded-xl px-5 text-base font-bold transition ${
+                className={`h-8 shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
                   selectedCategory === 'ALL'
                     ? 'bg-slate-900 text-white'
-                    : 'border-2 border-slate-300 bg-white text-slate-900'
+                    : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
                 }`}
               >
-                Semua Barang
+                Semua
               </button>
               {PRODUCT_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[48px] shrink-0 rounded-xl px-5 text-base font-bold transition ${
+                  className={`h-8 shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
                     selectedCategory === cat
                       ? 'bg-slate-900 text-white'
-                      : 'border-2 border-slate-300 bg-white text-slate-900'
+                      : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
                   }`}
                 >
                   {cat}
@@ -509,66 +510,71 @@ export function PosView({ products, customers, onSavedSuccess }: PosViewProps) {
             </div>
           )}
 
-          {/* Daftar Kartu Barang */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Daftar Kartu Barang (Grid Rapi & Proporsional ala Shopee) */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-3">
             {filteredProducts.map((product) => {
               const isOut = product.stock <= 0;
               return (
                 <div
                   key={product.id}
-                  className="flex flex-col justify-between rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-xs"
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs transition hover:border-amber-500 hover:shadow-sm"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-sm font-bold text-amber-400">
-                        {product.category}
+                    <div className="relative">
+                      <ProductThumbnail
+                        imageUrl={product.imageUrl}
+                        name={product.name}
+                        category={product.category}
+                        size="card"
+                      />
+                      <span className="absolute left-1.5 top-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">
+                        {product.category.split(' ')[0]}
                       </span>
                       <span
-                        className={`rounded-lg px-3 py-1 tabular-nums text-base font-extrabold ${
+                        className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 tabular-nums text-[10px] font-bold ${
                           isOut
-                            ? 'bg-slate-200 text-slate-700'
+                            ? 'bg-slate-200 text-slate-800'
                             : product.stock <= product.minStock
-                              ? 'bg-rose-100 text-rose-900'
-                              : 'bg-emerald-100 text-emerald-900'
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-emerald-600 text-white'
                         }`}
                       >
-                        Sisa: {formatNumber(product.stock)} {product.baseUnit}
+                        {formatNumber(product.stock)} {product.baseUnit}
                       </span>
                     </div>
 
-                    <h3 className="mt-3 text-xl font-extrabold text-slate-950">
+                    <h3 className="mt-2 line-clamp-2 min-h-[2.4rem] text-xs font-bold leading-snug text-slate-900 sm:text-sm">
                       {product.name}
                     </h3>
 
-                    <div className="mt-2 tabular-nums text-2xl font-extrabold text-amber-700">
+                    <div className="mt-1 tabular-nums text-sm font-extrabold text-amber-700 sm:text-base">
                       {formatRupiah(product.retailPrice)}
-                      <span className="text-base font-bold text-slate-700">
-                        {' '}
-                        / {product.baseUnit}
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        /{product.baseUnit}
                       </span>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-col gap-3">
+                  <div className="mt-2.5 flex flex-col gap-1.5">
                     <button
                       type="button"
                       disabled={isOut}
                       onClick={() => addToCart(product, false)}
-                      className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-lg font-extrabold text-white shadow-sm hover:bg-amber-500 disabled:bg-slate-200 disabled:text-slate-500"
+                      className="flex h-9 w-full items-center justify-center gap-1 rounded-lg bg-amber-600 px-2 text-xs font-bold text-white transition hover:bg-amber-500 disabled:bg-slate-200 disabled:text-slate-500"
                     >
-                      <Plus className="h-5 w-5" />
-                      <span>{isOut ? 'Stok Habis' : `Pilih (${product.baseUnit})`}</span>
+                      <Plus className="h-4 w-4" />
+                      <span>{isOut ? 'Habis' : `Pilih`}</span>
                     </button>
 
                     {product.retailUnit && (product.retailStock ?? 0) > 0 && (
                       <button
                         type="button"
                         onClick={() => addToCart(product, true)}
-                        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-600 bg-amber-50 px-4 text-base font-extrabold text-slate-950 hover:bg-amber-100"
+                        className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-amber-500 bg-amber-50 px-2 text-[11px] font-bold text-slate-900 hover:bg-amber-100"
                       >
-                        <Plus className="h-5 w-5" />
+                        <Plus className="h-3.5 w-3.5" />
                         <span>
-                          Eceran {product.retailUnit} (Sisa {product.retailStock})
+                          {product.retailUnit} ({product.retailStock})
                         </span>
                       </button>
                     )}

@@ -9,7 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-katalog
 dist-ssr
+.firebase
 *.local
 .env
 .env.*

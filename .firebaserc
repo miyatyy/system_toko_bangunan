@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "systemtokobangunan"
+  },
+  "targets": {
+    "systemtokobangunan": {
+      "hosting": {
+        "pos": [
+          "pondasipos"
+        ],
+        "katalog": [
+          "tb-mahmud-yusuf"
+        ]
+      }
+    }
+  }
+}

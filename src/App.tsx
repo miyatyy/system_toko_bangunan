@@ -28,6 +28,7 @@ import type {
   UserAccount,
 } from './types/pos';
 import { LoginScreen } from './components/LoginScreen';
+import { StorefrontView } from './components/StorefrontView';
 import { PosView } from './components/PosView';
 import { InventoryView } from './components/InventoryView';
 import { DebtBookView } from './components/DebtBookView';
@@ -37,6 +38,7 @@ import { AiAssistantView } from './components/AiAssistantView';
 type NavTab = 'pos' | 'inventory' | 'debts' | 'reports' | 'ai';
 
 const SESSION_STORAGE_KEY = 'mandorpos_active_user';
+const IS_KATALOG_MODE = import.meta.env.VITE_APP_MODE === 'katalog';
 
 export function App() {
   const [dbReady, setDbReady] = useState(false);
@@ -115,6 +117,9 @@ export function App() {
       setIsSyncingNow(true);
       try {
         const res = await processSyncQueue(true);
+        if (res.errors.length > 0) {
+          console.error('[AutoSync] Sebagian item tertunda:', res.errors);
+        }
         if (res.syncedCount > 0 && notify) {
           showSuccess(`${res.syncedCount} Catatan Berhasil Terkirim ke Server!`);
         }
@@ -159,6 +164,10 @@ export function App() {
     );
   }
 
+  if (IS_KATALOG_MODE) {
+    return <StorefrontView localProducts={products} />;
+  }
+
   if (!currentUser) {
     return <LoginScreen onLoginSuccess={handleLogin} />;
   }
@@ -197,37 +206,37 @@ export function App() {
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-28 text-slate-950">
-      {/* Header Jelas & Kontras Tinggi */}
-      <header className="no-print sticky top-0 z-30 border-b-2 border-slate-800 bg-slate-900 px-4 py-3 text-white shadow-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-600 text-white">
-              <HardHat className="h-6 w-6" />
+    <div className="min-h-screen bg-slate-100 pb-20 text-slate-950">
+      {/* Header Rapi & Responsif */}
+      <header className="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-900 px-3 py-2.5 text-white shadow-sm sm:px-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-600 text-white">
+              <HardHat className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+              <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
                 Kasir Bangunan
               </h1>
-              <p className="text-sm font-semibold text-amber-400">
+              <p className="text-[11px] font-semibold text-amber-400">
                 {currentUser.name} ({isAdmin ? 'Admin' : 'Pegawai'})
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Tutup / Lihat Harga Modal (KHUSUS ADMIN) */}
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setHideCostPrice((v) => !v)}
-                className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 px-3 text-sm font-extrabold transition sm:text-base ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition ${
                   hideCostPrice
                     ? 'border-amber-400 bg-amber-500 text-slate-950'
-                    : 'border-slate-700 bg-slate-800 text-white'
+                    : 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
                 }`}
               >
-                {hideCostPrice ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                {hideCostPrice ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 <span className="hidden sm:inline">
                   {hideCostPrice ? 'Modal Ditutup' : 'Tutup Modal'}
                 </span>
@@ -239,13 +248,13 @@ export function App() {
               type="button"
               onClick={toggleDemoOffline}
               disabled={!browserOnline && !demoOffline}
-              className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 px-3 text-sm font-extrabold transition sm:text-base ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition ${
                 demoOffline
                   ? 'border-rose-400 bg-rose-600 text-white'
-                  : 'border-slate-700 bg-slate-800 text-white'
+                  : 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
               }`}
             >
-              {demoOffline ? <WifiOff className="h-5 w-5" /> : <Wifi className="h-5 w-5" />}
+              {demoOffline ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
               <span className="hidden sm:inline">
                 {demoOffline ? 'Mode Offline' : 'Tes Offline'}
               </span>
@@ -253,20 +262,20 @@ export function App() {
 
             {/* Status Internet */}
             <div
-              className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 px-3 text-sm font-extrabold sm:text-base ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold ${
                 isEffectivelyOnline
-                  ? 'border-emerald-400 bg-emerald-700 text-white'
+                  ? 'border-emerald-500/60 bg-emerald-700 text-white'
                   : 'border-rose-400 bg-rose-700 text-white'
               }`}
             >
               {isEffectivelyOnline ? (
-                <Cloud className="h-5 w-5" />
+                <Cloud className="h-4 w-4" />
               ) : (
-                <CloudOff className="h-5 w-5" />
+                <CloudOff className="h-4 w-4" />
               )}
               <span>{isEffectivelyOnline ? 'Online' : 'Offline'}</span>
               {pendingSyncCount > 0 && (
-                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-slate-950">
+                <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
                   {pendingSyncCount}
                 </span>
               )}
@@ -276,10 +285,10 @@ export function App() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-slate-600 bg-slate-800 px-3 text-sm font-extrabold text-white hover:bg-rose-700"
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-xs font-bold text-white hover:bg-rose-700"
               title="Keluar / Ganti Pegawai"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
@@ -319,6 +328,7 @@ export function App() {
             products={products}
             hideCostPrice={effectiveHideCostPrice}
             isAdmin={isAdmin}
+            isOnline={isEffectivelyOnline}
             onNotify={showSuccess}
           />
         )}
@@ -359,9 +369,9 @@ export function App() {
       </main>
 
       {/* Bottom Navigation Bar */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-800 bg-slate-900 text-white shadow-2xl">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-900 text-white shadow-xl">
         <div
-          className={`mx-auto grid max-w-6xl gap-1 px-2 py-2 ${
+          className={`mx-auto grid max-w-6xl gap-1 px-2 py-1.5 ${
             isAdmin ? 'grid-cols-5' : 'grid-cols-3'
           }`}
         >
@@ -373,18 +383,18 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex min-h-[60px] flex-col items-center justify-center rounded-xl px-1 py-1.5 transition ${
+                className={`relative flex h-13 flex-col items-center justify-center rounded-lg px-1 py-1 transition ${
                   active
                     ? 'bg-amber-600 text-white'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                <Icon className="mb-1 h-6 w-6" />
-                <span className="text-center text-xs font-extrabold leading-tight sm:text-sm">
+                <Icon className="mb-0.5 h-5 w-5" />
+                <span className="text-center text-[11px] font-bold leading-tight sm:text-xs">
                   {item.label}
                 </span>
                 {item.badge !== undefined && (
-                  <span className="absolute right-2 top-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-extrabold text-white">
+                  <span className="absolute right-2 top-1 rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white">
                     {item.badge}
                   </span>
                 )}

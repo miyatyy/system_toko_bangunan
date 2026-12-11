@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertOctagon, PackagePlus, Scissors, X } from 'lucide-react';
+import { AlertOctagon, Camera, PackagePlus, Scissors, Trash2, X } from 'lucide-react';
 import {
   BASE_UNITS,
   PRODUCT_CATEGORIES,
@@ -14,15 +14,24 @@ import {
   stockOpnameDamage,
   type ProductInput,
 } from '../services/posService';
+import { saveProductImageOfflineFirst } from '../services/storageService';
+import { compressProductImage } from '../utils/imageCompressor';
 import { formatNumber, formatRupiah } from '../utils/format';
+import { ProductThumbnail } from './ProductThumbnail';
 
 interface ProductEditorModalProps {
   product?: Product | null;
+  isOnline: boolean;
   onClose: () => void;
   onSaved: (msg: string) => void;
 }
 
-export function ProductEditorModal({ product, onClose, onSaved }: ProductEditorModalProps) {
+export function ProductEditorModal({
+  product,
+  isOnline,
+  onClose,
+  onSaved,
+}: ProductEditorModalProps) {
   const isEdit = Boolean(product);
   const [sku, setSku] = useState(product?.sku ?? `BRG-${Date.now().toString().slice(-4)}`);
   const [name, setName] = useState(product?.name ?? '');
@@ -47,8 +56,34 @@ export function ProductEditorModal({ product, onClose, onSaved }: ProductEditorM
   const [unitWeightKg, setUnitWeightKg] = useState(
     product ? String(product.unitWeightKg) : '1'
   );
+  const [imageUrl, setImageUrl] = useState<string | undefined>(product?.imageUrl);
+  const [pendingBlob, setPendingBlob] = useState<{ blob: Blob; dataUrl: string } | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const handlePhotoSelect = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setPhotoStatus('Memperkecil ukuran foto...');
+    try {
+      const res = await compressProductImage(file, 300, 0.7);
+      setImageUrl(res.dataUrl);
+      setPendingBlob({ blob: res.blob, dataUrl: res.dataUrl });
+      const kbAfter = Math.max(1, Math.round(res.compressedSizeBytes / 1024));
+      if (res.wasAutoConverted) {
+        const mbBefore = (res.originalSizeBytes / (1024 * 1024)).toFixed(1);
+        setPhotoStatus(
+          `Foto > 2 MB (${mbBefore} MB) otomatis diperkecil menjadi ${kbAfter} KB.`
+        );
+      } else {
+        setPhotoStatus(`Foto siap disimpan (${kbAfter} KB).`);
+      }
+    } catch (err) {
+      setPhotoStatus(null);
+      setError(err instanceof Error ? err.message : 'Gagal memproses foto.');
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -74,11 +109,21 @@ export function ProductEditorModal({ product, onClose, onSaved }: ProductEditorM
       contractorPrice: Number(contractorPrice) || Number(retailPrice) || 0,
       wholesalePrice: Number(wholesalePrice) || Number(retailPrice) || 0,
       unitWeightKg: Number(unitWeightKg) || 0,
+      imageUrl: pendingBlob ? undefined : imageUrl,
     };
 
     setSaving(true);
     try {
-      await saveProduct(input, product?.id);
+      const savedProduct = await saveProduct(input, product?.id);
+      if (pendingBlob && savedProduct.id !== undefined) {
+        await saveProductImageOfflineFirst({
+          productId: savedProduct.id,
+          sku: savedProduct.sku,
+          blob: pendingBlob.blob,
+          dataUrl: pendingBlob.dataUrl,
+          isOnline,
+        });
+      }
       onSaved(
         isEdit
           ? `Data "${input.name}" Berhasil Diperbarui!`
@@ -114,6 +159,49 @@ export function ProductEditorModal({ product, onClose, onSaved }: ProductEditorM
               {error}
             </div>
           )}
+
+          {/* Foto Barang (Kamera / Galeri) */}
+          <div className="flex flex-col gap-3 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
+            <ProductThumbnail
+              imageUrl={imageUrl}
+              name={name || 'Foto Barang'}
+              category={category}
+              size="lg"
+            />
+            <div className="flex-1 space-y-2">
+              <label className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-base font-extrabold text-white shadow-xs hover:bg-slate-800">
+                <Camera className="h-5 w-5 text-amber-400" />
+                <span>Ambil Foto Barang (Kamera / Galeri)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => void handlePhotoSelect(e.target.files?.[0])}
+                />
+              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+                <span>Maks 2 MB (foto besar otomatis diperkecil &lt; 50 KB)</span>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageUrl(undefined);
+                      setPendingBlob(null);
+                      setPhotoStatus(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-rose-700 hover:underline"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Hapus Foto</span>
+                  </button>
+                )}
+              </div>
+              {photoStatus && (
+                <div className="text-sm font-bold text-emerald-800">{photoStatus}</div>
+              )}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>

@@ -5,9 +5,10 @@ import { authenticateByEmail, authenticateByPin } from '../services/posService';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: UserAccount) => void;
+  onBackToStorefront?: () => void;
 }
 
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen({ onLoginSuccess, onBackToStorefront }: LoginScreenProps) {
   const [mode, setMode] = useState<'PIN' | 'EMAIL'>('PIN');
   const [pin, setPin] = useState('');
   const [email, setEmail] = useState('');
@@ -217,6 +218,16 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
             <div>Demo PIN Pemilik (Admin): <strong className="font-mono">123456</strong></div>
             <div>Demo PIN Kasir (Pegawai): <strong className="font-mono">111111</strong></div>
           </div>
+
+          {onBackToStorefront && (
+            <button
+              type="button"
+              onClick={onBackToStorefront}
+              className="mt-3 w-full rounded-xl border border-slate-300 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-100"
+            >
+              ← Kembali ke Katalog Website Toko
+            </button>
+          )}
         </div>
       </div>
     </div>
